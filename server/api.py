@@ -1,0 +1,70 @@
+import flask
+import json
+import subprocess
+import base64
+import glob
+import os.path as op
+from flask import request, jsonify, abort, make_response, url_for
+import tempfile
+
+app = flask.Flask(__name__)
+app.config["DEBUG"] = True
+
+@app.route('/', methods=['GET'])
+def home():
+    return "<h1>REX</h1><p>This site provides the API for the remote command execution service.</p>"
+
+@app.errorhandler(404)
+def not_found(error):
+    return make_response(jsonify({'error': 'Not found'}), 404)
+
+@app.errorhandler(400)
+def bad_request(error):
+    return make_response(jsonify({'error': 'Bad request'}), 400)
+
+@app.errorhandler(401)
+def bad_authentication(error):
+    return make_response(jsonify({'error': 'Authentication failed'}), 401)
+
+@app.errorhandler(409)
+def conflict(error):
+    return make_response(jsonify({'error': 'Bad status'}), 409)
+
+@app.route('/api/v1/execute', methods=['POST'])
+def execute_command():
+    if not request.json:
+        abort(400)
+    job = request.json
+    if not 'command' in job.keys():
+        abort(400)
+    if not 'secretkey' in job.keys():
+        abort(401)
+    if not job['secretkey'] == 'SECRETKEY':
+        print('secret key = ', job['secretkey'])
+        print('secret key type = ', type(job['secretkey']))
+        abort(401)
+    with tempfile.TemporaryDirectory() as tmpdir:
+        if 'inputfiles' in job.keys():
+            for filename in job['inputfiles']:
+                with open(op.join(tmpdir, filename), 'wb') as f:
+                    f.write(base64.b64decode(job['inputfiles'][filename]))
+
+        result = subprocess.run('{}'.format(job['command']), shell=True,
+                                cwd=tmpdir,
+                                stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE)
+        r = result.__dict__
+        r['stdout'] = r['stdout'].decode()
+        r['stderr'] = r['stderr'].decode()
+        
+        filenames = glob.glob(tmpdir + '/*')
+        outfiles = {}
+        for filename in filenames:
+            lfilename = op.relpath(filename, tmpdir)
+            if not lfilename in job['inputfiles']:
+                with open(filename, 'rb') as f:
+                    outdata = f.read()
+                outfiles[lfilename] = base64.b64encode(outdata).decode('ascii')
+    return jsonify({'result': r, 'outputfiles': outfiles}), 201
+    
+app.run(host='0.0.0.0')
