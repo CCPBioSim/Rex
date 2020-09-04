@@ -1,0 +1,5 @@
+{
+  "project_id": "gcq-test-project",
+  "source_image": "ubuntu-2004-focal-v20200423",
+  "zone": "europe-west1-b"
+}
