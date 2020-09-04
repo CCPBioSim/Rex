@@ -17,7 +17,8 @@ func main() {
 
 func check(e error) {
     if e != nil {
-        panic(e)
+        fmt.Println(e)
+        os.Exit(1)
     }
 }
 
@@ -67,18 +68,15 @@ func MakeRequest() {
 	}
 
 	bytesRepresentation, err := json.Marshal(message)
-	if err != nil {
-		fmt.Println(err)
-	}
+	check(err)
 
 	resp, err := http.Post(config.RexServer + "/execute", "application/json", bytes.NewBuffer(bytesRepresentation))
-	if err != nil {
-		fmt.Println(err)
-	}
-
-	var result map[string]interface{}
-
-	json.NewDecoder(resp.Body).Decode(&result)
+	check(err)
+        defer resp.Body.Close()
+        body, err := ioutil.ReadAll(resp.Body)
+        check(err)
+        var result map[string]interface{}
+        json.NewDecoder(bytes.NewBuffer(body)).Decode(&result)
         if errdetails, ok := result["error"]; ok {
             fmt.Println(errdetails)
         } else {
