@@ -36,24 +36,26 @@ func fileExists(filename string) bool {
 }
 
 type Config struct {
-    SecretKey string `json:"secretkey"`
-    RexServer string `json:"rexserver"`
+    SecretKey string
+    RexServer string
 }
 
 func loadConfig() Config  {
     var config Config
-    rexfile := os.Getenv("HOME") + "/.rex"
-    if fileExists(rexfile) {
-        bytevalue, err := ioutil.ReadFile(rexfile)
-        check(err)
-        json.Unmarshal(bytevalue, &config)
+    config.SecretKey = os.Getenv("REXAPIKEY")
+    if config.SecretKey == "" {
+        config.SecretKey = "SECRETKEY"
+    }
+    config.RexServer = os.Getenv("REXSERVER")
+    if config.RexServer == "" {
+        config.RexServer = "localhost"
     }
     return config
 }
 
 func ListCommands() {
     config := loadConfig()
-    resp, err := http.Get(config.RexServer + "/list")
+    resp, err := http.Get("http://" + config.RexServer + "/api/v1/list")
     check(err)
     defer resp.Body.Close()
     body, err := ioutil.ReadAll(resp.Body)
@@ -93,7 +95,7 @@ func ExecuteCommand() {
     bytesRepresentation, err := json.Marshal(message)
     check(err)
 
-    resp, err := http.Post(config.RexServer + "/execute", "application/json", bytes.NewBuffer(bytesRepresentation))
+    resp, err := http.Post("http://" + config.RexServer + "/api/v1/execute", "application/json", bytes.NewBuffer(bytesRepresentation))
     check(err)
     defer resp.Body.Close()
     body, err := ioutil.ReadAll(resp.Body)
