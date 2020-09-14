@@ -80,5 +80,5 @@ def execute_command():
                 outfiles[lfilename] = base64.b64encode(outdata).decode('ascii')
     return jsonify({'result': r, 'outputfiles': outfiles}), 201
     
-#app.run(host='0.0.0.0')
-app.run()
+if __name__ == "__main__":
+    app.run(host='0.0.0.0')

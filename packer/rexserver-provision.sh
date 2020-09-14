@@ -12,6 +12,7 @@ cd ~/rex
 python3 -m venv rexenv
 source rexenv/bin/activate
 # Install REX and Gunicorn in the virtual environment
+pip install wheel 
 pip install git+https://bitbucket.org/claughton/rex.git
 pip install gunicorn
 cat > wsgi.py << %EOF%
@@ -20,9 +21,8 @@ if __name__ == "__main__":
     app.run()
 %EOF%
 deactivate
-sudo echo 'REXBINDIR=/home/packer/rex/bin' >> /etc/environment
 # Create the systemd service for gunicorn
-sudo cat > /etc/systemd/system/rex.service << %EOF%
+cat > rex.service << %EOF%
 [Unit]
 Description=Gunicorn instance to serve rex
 After=network.target
@@ -32,15 +32,17 @@ User=packer
 Group=www-data
 WorkingDirectory=/home/packer/rex
 Environment="PATH=/home/packer/rex/rexenv/bin:/home/packer/rex/bin"
+Environment="REXBINDIR=/home/packer/rex/bin"
 ExecStart=/home/packer/rex/rexenv/bin/gunicorn --workers 3 --bind unix:rex.sock -m 007 wsgi:app
 
 [Install]
 WantedBy=multi-user.target
 %EOF%
+sudo cp rex.service /etc/systemd/system
 sudo systemctl start rex
 sudo systemctl enable rex
 # Configure Nginx
-sudo cat > /etc/nginx/sites-available/rex << %EOF%
+cat > rex << %EOF%
 server {
     listen 80;
     server_name _;
@@ -51,11 +53,16 @@ server {
     }
 }
 %EOF%
+sudo cp rex /etc/nginx/sites-available
 sudo ln -s /etc/nginx/sites-available/rex /etc/nginx/sites-enabled
 sudo rm /etc/nginx/sites-enabled/default
-
+sudo systemctl restart nginx
+# Below add the commands to install whatever packages are desired.
+# 
+mkdir -p /home/packer/rex/bin
 # Install propka
 sudo pip3 install propka
+ln -s /usr/local/bin/propka3 /home/packer/rex/bin
 # Install reduce
 sudo apt-get install -y make git g++
 cd /opt
@@ -65,8 +72,5 @@ sudo make
 sudo gzip reduce_wwPDB_het_dict.txt 
 sudo make install
 sudo mv /opt/reduce/reduce /usr/local/bin
-# Make links to the publicly-visible REXBINDIR directory:
-mkdir -p /home/packer/rex/bin
 ln -s /usr/local/bin/reduce /home/packer/rex/bin
-ln -s /usr/local/bin/propka3 /home/packer/rex/bin
 
