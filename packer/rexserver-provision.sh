@@ -73,4 +73,15 @@ sudo gzip reduce_wwPDB_het_dict.txt
 sudo make install
 sudo mv /opt/reduce/reduce /usr/local/bin
 ln -s /usr/local/bin/reduce /home/packer/rex/bin
+# Install fpocket
+sudo apt install libnetcdf-dev
+git clone https://github.com/Discngine/fpocket.git
+make
+sudo make install
+sudo ln -s /usr/local/bin/dpocket /home/packer/rex/bin
+sudo ln -s /usr/local/bin/fpocket /home/packer/rex/bin
+sudo ln -s /usr/local/bin/mdpocket /home/packer/rex/bin
+sudo ln -s /usr/local/bin/tpocket /home/packer/rex/bin
+sudo ln -s /usr/bin/chmod /home/packer/rex/bin
+sudo ln -s /usr/bin/mkdir /home/packer/rex/bin
 
