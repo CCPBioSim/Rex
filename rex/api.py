@@ -2,6 +2,7 @@ import flask
 import json
 import subprocess
 import base64
+import os
 import glob
 import os.path as op
 from flask import request, jsonify, abort, make_response, url_for
@@ -9,6 +10,11 @@ import tempfile
 
 app = flask.Flask(__name__)
 app.config["DEBUG"] = False
+
+bindir = os.environ.get('REXBINDIR')
+if bindir is None:
+    print('Error: REXBINDIR environment variable not set')
+applications = [op.basename(a) for a in glob.glob(op.join(bindir,'*'))]
 
 @app.route('/', methods=['GET'])
 def home():
@@ -30,6 +36,10 @@ def bad_authentication(error):
 def conflict(error):
     return make_response(jsonify({'error': 'Bad status'}), 409)
 
+@app.route('/api/v1/list', methods=['GET'])
+def list_applications():
+    return jsonify({'applications': applications}), 201
+
 @app.route('/api/v1/execute', methods=['POST'])
 def execute_command():
     if not request.json:
@@ -37,11 +47,14 @@ def execute_command():
     job = request.json
     if not 'command' in job.keys():
         abort(400)
+    command = job['command'].split()
+    if not command[0] in applications:
+        abort(404)
+    else:
+        command[0] = op.join(bindir, command[0])
     if not 'secretkey' in job.keys():
         abort(401)
     if not job['secretkey'] == 'SECRETKEY':
-        print('secret key = ', job['secretkey'])
-        print('secret key type = ', type(job['secretkey']))
         abort(401)
     with tempfile.TemporaryDirectory() as tmpdir:
         if 'inputfiles' in job.keys():
@@ -49,7 +62,7 @@ def execute_command():
                 with open(op.join(tmpdir, filename), 'wb') as f:
                     f.write(base64.b64decode(job['inputfiles'][filename]))
 
-        result = subprocess.run('{}'.format(job['command']), shell=True,
+        result = subprocess.run(command,
                                 cwd=tmpdir,
                                 stdout=subprocess.PIPE,
                                 stderr=subprocess.PIPE)
@@ -67,4 +80,5 @@ def execute_command():
                 outfiles[lfilename] = base64.b64encode(outdata).decode('ascii')
     return jsonify({'result': r, 'outputfiles': outfiles}), 201
     
-app.run(host='0.0.0.0')
+#app.run(host='0.0.0.0')
+app.run()

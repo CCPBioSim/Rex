@@ -12,7 +12,11 @@ import (
 )
 
 func main() {
-	MakeRequest()
+    if os.Args[1] == "--list" {
+        ListCommands()
+    } else {
+        ExecuteCommand()
+    }
 }
 
 func check(e error) {
@@ -46,51 +50,72 @@ func loadConfig() Config  {
     return config
 }
 
-func MakeRequest() {
-
-        config := loadConfig()
-        inputfiles := make(map[string]string)
-        for _, filename := range os.Args[1:] {
-            if fileExists(filename) {
-                filedata, err := ioutil.ReadFile(filename)
-                check(err)
-                filedatastr := base64.StdEncoding.EncodeToString(filedata)
-                inputfiles[filename] = filedatastr
-	    }
+func ListCommands() {
+    config := loadConfig()
+    resp, err := http.Get(config.RexServer + "/list")
+    check(err)
+    defer resp.Body.Close()
+    body, err := ioutil.ReadAll(resp.Body)
+    check(err)
+    var result map[string]interface{}
+    json.NewDecoder(bytes.NewBuffer(body)).Decode(&result)
+    if errdetails, ok := result["error"]; ok {
+        fmt.Println(errdetails)
+    } else {
+        r := result["applications"].([]interface {})
+        for _, v := range r {
+            fmt.Println(v)
         }
+    }
 
-        secretkey := config.SecretKey
+func ExecuteCommand() {
+    config := loadConfig()
+    inputfiles := make(map[string]string)
+    for _, filename := range os.Args[1:] {
+        if fileExists(filename) {
+            filedata, err := ioutil.ReadFile(filename)
+            check(err)
+            filedatastr := base64.StdEncoding.EncodeToString(filedata)
+            inputfiles[filename] = filedatastr
+        }
+    }
 
-	message := map[string]interface{}{
-		"command": strings.Join(os.Args[1:], " "),
-                "inputfiles": inputfiles,
-                "secretkey": secretkey,
-	}
+    secretkey := config.SecretKey
 
-	bytesRepresentation, err := json.Marshal(message)
-	check(err)
+    message := map[string]interface{}{
+	"command": strings.Join(os.Args[1:], " "),
+        "inputfiles": inputfiles,
+        "secretkey": secretkey,
+    }
 
-	resp, err := http.Post(config.RexServer + "/execute", "application/json", bytes.NewBuffer(bytesRepresentation))
-	check(err)
-        defer resp.Body.Close()
-        body, err := ioutil.ReadAll(resp.Body)
-        check(err)
-        var result map[string]interface{}
-        json.NewDecoder(bytes.NewBuffer(body)).Decode(&result)
-        if errdetails, ok := result["error"]; ok {
-            fmt.Println(errdetails)
+    bytesRepresentation, err := json.Marshal(message)
+    check(err)
+
+    resp, err := http.Post(config.RexServer + "/execute", "application/json", bytes.NewBuffer(bytesRepresentation))
+    check(err)
+    defer resp.Body.Close()
+    body, err := ioutil.ReadAll(resp.Body)
+    check(err)
+    var result map[string]interface{}
+    json.NewDecoder(bytes.NewBuffer(body)).Decode(&result)
+    if errdetails, ok := result["error"]; ok {
+        if errdetails == "Not found" {
+            fmt.Println(os.Args[1], ":", errdetails)
         } else {
-            r := result["result"].(map[string]interface{})
-            fmt.Println(r["stdout"])
-            fmt.Fprintf(os.Stderr, r["stderr"].(string))
-            if _, ok := result["outputfiles"]; ok {
-                o := result["outputfiles"].(map[string]interface{})
-                for k, v := range o {
-                    decoded, err := base64.StdEncoding.DecodeString(v.(string))
-                    check(err)
-                    err = ioutil.WriteFile(k, decoded, 0644)
-                    check(err)
-                }
+            fmt.Println(errdetails)
+        }
+    } else {
+        r := result["result"].(map[string]interface{})
+        fmt.Println(r["stdout"])
+        fmt.Fprintf(os.Stderr, r["stderr"].(string))
+        if _, ok := result["outputfiles"]; ok {
+            o := result["outputfiles"].(map[string]interface{})
+            for k, v := range o {
+                decoded, err := base64.StdEncoding.DecodeString(v.(string))
+                check(err)
+                err = ioutil.WriteFile(k, decoded, 0644)
+                check(err)
             }
         }
+    }
 }
