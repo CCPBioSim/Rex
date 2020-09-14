@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"encoding/base64"
         "io/ioutil"
+        "path/filepath"
 	"fmt"
         "strings"
         "os"
@@ -67,6 +68,7 @@ func ListCommands() {
             fmt.Println(v)
         }
     }
+}
 
 func ExecuteCommand() {
     config := loadConfig()
@@ -113,6 +115,12 @@ func ExecuteCommand() {
             for k, v := range o {
                 decoded, err := base64.StdEncoding.DecodeString(v.(string))
                 check(err)
+                dir := filepath.Dir(k)
+                _, err = os.Stat(dir)
+                if os.IsNotExist(err) {
+                    err = os.MkdirAll(dir, 0755)
+                    check(err)
+                }
                 err = ioutil.WriteFile(k, decoded, 0644)
                 check(err)
             }
