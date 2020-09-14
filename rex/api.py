@@ -73,11 +73,12 @@ def execute_command():
         filenames = glob.glob(tmpdir + '/*')
         outfiles = {}
         for filename in filenames:
-            lfilename = op.relpath(filename, tmpdir)
-            if not lfilename in job['inputfiles']:
-                with open(filename, 'rb') as f:
-                    outdata = f.read()
-                outfiles[lfilename] = base64.b64encode(outdata).decode('ascii')
+            if op.isfile(filename):
+                lfilename = op.relpath(filename, tmpdir)
+                if not lfilename in job['inputfiles']:
+                    with open(filename, 'rb') as f:
+                        outdata = f.read()
+                    outfiles[lfilename] = base64.b64encode(outdata).decode('ascii')
     return jsonify({'result': r, 'outputfiles': outfiles}), 201
     
 if __name__ == "__main__":
