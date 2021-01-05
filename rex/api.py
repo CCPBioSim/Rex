@@ -81,5 +81,94 @@ def execute_command():
                     outfiles[lfilename] = base64.b64encode(outdata).decode('ascii')
     return jsonify({'result': r, 'outputfiles': outfiles}), 201
     
+@app.route('/api/v2/submit', methods=['POST'])
+def submit_command():
+    if not request.json:
+        abort(400)
+    job = request.json
+    if not 'command' in job.keys():
+        abort(400)
+    command = job['command'].split()
+    if not command[0] in applications:
+        abort(404)
+    else:
+        command[0] = op.join(bindir, command[0])
+    if not 'secretkey' in job.keys():
+        abort(401)
+    if not job['secretkey'] == 'SECRETKEY':
+        abort(401)
+    with tempfile.TemporaryDirectory() as tmpdir:
+        if 'inputfiles' in job.keys():
+            for filename in job['inputfiles']:
+                with open(op.join(tmpdir, filename), 'wb') as f:
+                    f.write(base64.b64decode(job['inputfiles'][filename]))
+
+        result = subprocess.run('tsp {}'.format(command),
+                                cwd=tmpdir,
+                                stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE)
+        r = result.__dict__
+        r['stdout'] = r['stdout'].decode()
+        r['stderr'] = r['stderr'].decode()
+        r['jobdef'] = {} 
+        r['jobdef']['jobid'] = r['stdout']
+        r['jobdef']['inputfiles'] = list(job['inputfiles'].keys())
+        r['jobdef']['workdir'] = tmpdir
+    return jsonify({'result': r}), 201
+
+@app.route('/api/v2/retrieve', methods=['POST'])
+def retrieve_command():
+    if not request.json:
+        abort(400)
+    job = request.json
+    if not 'jobdef' in job.keys():
+        abort(400)
+    if not 'secretkey' in job.keys():
+        abort(401)
+    if not job['secretkey'] == 'SECRETKEY':
+        abort(401)
+    jobdef = job['jobdef']
+    jobid = jobdef['jobid']
+    result = subprocess.run('tsp -c {}'.format(jobid),
+                                stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE)
+    r = result.__dict__
+    r['stdout'] = r['stdout'].decode()
+    r['stderr'] = r['stderr'].decode()
+    
+    workdir = jobdef['workdir']
+    filenames = glob.glob(tmpdir + '/*')
+    outfiles = {}
+    for filename in filenames:
+        if op.isfile(filename):
+            lfilename = op.relpath(filename, tmpdir)
+            if not lfilename in jobdef['inputfiles']:
+                with open(filename, 'rb') as f:
+                    outdata = f.read()
+                outfiles[lfilename] = base64.b64encode(outdata).decode('ascii')
+    return jsonify({'result': r, 'outputfiles': outfiles}), 201
+    
+@app.route('/api/v2/status', methods=['POST'])
+def status_command():
+    if not request.json:
+        abort(400)
+    job = request.json
+    if not 'jobdef' in job.keys():
+        abort(400)
+    if not 'secretkey' in job.keys():
+        abort(401)
+    if not job['secretkey'] == 'SECRETKEY':
+        abort(401)
+    jobdef = job['jobdef']
+    jobid = jobdef['jobid']
+    result = subprocess.run('tsp -i {}'.format(jobid),
+                                stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE)
+    r = result.__dict__
+    r['stdout'] = r['stdout'].decode()
+    r['stderr'] = r['stderr'].decode()
+    
+    return jsonify({'result': r}), 201
+    
 if __name__ == "__main__":
     app.run(host='0.0.0.0')
