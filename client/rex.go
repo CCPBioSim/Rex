@@ -79,14 +79,14 @@ func ListCommands() {
     defer resp.Body.Close()
     body, err := ioutil.ReadAll(resp.Body)
     check(err)
-    var result map[string]interface{}
-    json.NewDecoder(bytes.NewBuffer(body)).Decode(&result)
-    if errdetails, ok := result["error"]; ok {
+    var response map[string]interface{}
+    json.NewDecoder(bytes.NewBuffer(body)).Decode(&response)
+    if errdetails, ok := response["error"]; ok {
         fmt.Println(errdetails)
     } else {
-        r := result["applications"].([]interface {})
-        for _, v := range r {
-            fmt.Println(v)
+        applications := response["applications"].([]interface {})
+        for _, application := range applications {
+            fmt.Println(application)
         }
     }
 }
@@ -119,30 +119,30 @@ func ExecuteCommand() {
     defer resp.Body.Close()
     body, err := ioutil.ReadAll(resp.Body)
     check(err)
-    var result map[string]interface{}
-    json.NewDecoder(bytes.NewBuffer(body)).Decode(&result)
-    if errdetails, ok := result["error"]; ok {
+    var response map[string]interface{}
+    json.NewDecoder(bytes.NewBuffer(body)).Decode(&response)
+    if errdetails, ok := response["error"]; ok {
         if errdetails == "Not found" {
             fmt.Println(os.Args[1], ":", errdetails)
         } else {
             fmt.Println(errdetails)
         }
     } else {
-        r := result["result"].(map[string]interface{})
-        fmt.Println(r["stdout"])
-        fmt.Fprintf(os.Stderr, r["stderr"].(string))
+        result := response["result"].(map[string]interface{})
+        fmt.Println(result["stdout"])
+        fmt.Fprintf(os.Stderr, result["stderr"].(string))
         if _, ok := result["outputfiles"]; ok {
-            o := result["outputfiles"].(map[string]interface{})
-            for k, v := range o {
-                decoded, err := base64.StdEncoding.DecodeString(v.(string))
+            outputfiles := result["outputfiles"].(map[string]interface{})
+            for filename, content := range outputfiles {
+                decoded, err := base64.StdEncoding.DecodeString(content.(string))
                 check(err)
-                dir := filepath.Dir(k)
+                dir := filepath.Dir(filename)
                 _, err = os.Stat(dir)
                 if os.IsNotExist(err) {
                     err = os.MkdirAll(dir, 0755)
                     check(err)
                 }
-                err = ioutil.WriteFile(k, decoded, 0644)
+                err = ioutil.WriteFile(filename, decoded, 0644)
                 check(err)
             }
         }
@@ -177,65 +177,60 @@ func SubmitCommand() map[string]interface{} {
     defer resp.Body.Close()
     body, err := ioutil.ReadAll(resp.Body)
     check(err)
-    var result map[string]interface{}
-    var r map[string]interface{}
-    json.NewDecoder(bytes.NewBuffer(body)).Decode(&result)
-    if errdetails, ok := result["error"]; ok {
+    var response map[string]interface{}
+    json.NewDecoder(bytes.NewBuffer(body)).Decode(&response)
+    if errdetails, ok := response["error"]; ok {
         if errdetails == "Not found" {
             fmt.Println(os.Args[1], ":", errdetails)
         } else {
             fmt.Println(errdetails)
         }
-        r = result
-    } else {
-        r = result
     }
-    return r
+    return response
 }
 
 func StatusCommand(jobdef map[string]interface{}) map[string]interface{} {
 
     config := loadConfig()
-    resp, err := http.Get("http://" + config.RexServer + jobdef["Location"].(string))
+    resp, err := http.Get("http://" + config.RexServer + jobdef["location"].(string))
     check(err)
     defer resp.Body.Close()
     body, err := ioutil.ReadAll(resp.Body)
     check(err)
-    var result map[string]interface{}
-    json.NewDecoder(bytes.NewBuffer(body)).Decode(&result)
-    if errdetails, ok := result["error"]; ok {
+    var response map[string]interface{}
+    json.NewDecoder(bytes.NewBuffer(body)).Decode(&response)
+    if errdetails, ok := response["error"]; ok {
         if errdetails == "Not found" {
             fmt.Println(os.Args[1], ":", errdetails)
         } else {
             fmt.Println(errdetails)
         }
     }
-    return result
+    return response
 }
 func RetrieveCommand(status map[string]interface{}) {
-    result := status["result"].(map[string]interface {})
-    if errdetails, ok := result["error"]; ok {
+    if errdetails, ok := status["error"]; ok {
         if errdetails == "Not found" {
             fmt.Println(os.Args[1], ":", errdetails)
         } else {
             fmt.Println(errdetails)
         }
     } else {
-        r := result["result"].(map[string]interface{})
-        fmt.Println(r["stdout"])
-        fmt.Fprintf(os.Stderr, r["stderr"].(string))
+        result := status["result"].(map[string]interface {})
+        fmt.Println(result["stdout"])
+        fmt.Fprintf(os.Stderr, result["stderr"].(string))
         if _, ok := result["outputfiles"]; ok {
-            o := result["outputfiles"].(map[string]interface{})
-            for k, v := range o {
-                decoded, err := base64.StdEncoding.DecodeString(v.(string))
+            outputfiles := result["outputfiles"].(map[string]interface{})
+            for filename, content := range outputfiles {
+                decoded, err := base64.StdEncoding.DecodeString(content.(string))
                 check(err)
-                dir := filepath.Dir(k)
+                dir := filepath.Dir(filename)
                 _, err = os.Stat(dir)
                 if os.IsNotExist(err) {
                     err = os.MkdirAll(dir, 0755)
                     check(err)
                 }
-                err = ioutil.WriteFile(k, decoded, 0644)
+                err = ioutil.WriteFile(filename, decoded, 0644)
                 check(err)
             }
         }

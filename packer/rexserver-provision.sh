@@ -13,8 +13,9 @@ python3 -m venv rexenv
 source rexenv/bin/activate
 # Install REX and Gunicorn in the virtual environment
 pip install wheel 
-pip install git+https://bitbucket.org/claughton/rex.git
+pip install git+https://bitbucket.org/claughton/rex.git@devel
 pip install gunicorn
+pip install celery
 cat > wsgi.py << %EOF%
 from rex.api import app
 if __name__ == "__main__":

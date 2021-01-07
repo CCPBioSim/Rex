@@ -11,10 +11,7 @@ from celery import Celery
 
 app = flask.Flask(__name__)
 app.config["DEBUG"] = False
-#app.config['CELERY_BROKER_URL'] = 'redis://localhost:6379/0'
-#app.config['CELERY_RESULT_BACKEND'] = 'redis://localhost:6379/0'
 
-#celery = Celery(app.name, broker=app.config['CELERY_BROKER_URL'])
 celery = Celery(app.name, broker='redis://localhost', backend='redis://localhost')
 celery.conf.update(app.config)
 
@@ -49,6 +46,9 @@ def list_applications():
 
 @app.route('/api/v1/execute', methods=['POST'])
 def execute_command():
+    """
+    Synchronous execution of a command
+    """
     if not request.json:
         abort(400)
     job = request.json
@@ -65,9 +65,12 @@ def execute_command():
         abort(401)
     job['command'] = command
     result = runit(job)
-    return jsonify(result), 201
+    return jsonify({'result': result}), 201
 
 def runit(job):
+    """
+    Run a command
+    """
     with tempfile.TemporaryDirectory() as tmpdir:
         if 'inputfiles' in job.keys():
             for filename in job['inputfiles']:
@@ -91,17 +94,22 @@ def runit(job):
                     with open(filename, 'rb') as f:
                         outdata = f.read()
                     outfiles[lfilename] = base64.b64encode(outdata).decode('ascii')
-    return {'result': r, 'outputfiles': outfiles}
+    r['outputfiles'] = outfiles
+    return r
 
-@celery.task(bind=True)
-def long_task(self, job):
-    #self.update_state(state='STARTED')
+@celery.task()
+def long_task(job):
+    """
+    Wrapper round runit for long-running asynchronous task
+    """
     result = runit(job)
-    #self.update_state(state='SUCCESS')
     return result
     
 @app.route('/api/v2/submit', methods=['POST'])
 def submit_command():
+    """
+    Submit a command for asynchronous execution
+    """
     if not request.json:
         abort(400)
     job = request.json
@@ -118,42 +126,13 @@ def submit_command():
         abort(401)
     job['command'] = command
     task = long_task.apply_async(args=[job])
-    return jsonify({'Location': url_for('taskstatus', task_id=task.id)}), 202
+    return jsonify({'location': url_for('taskstatus', task_id=task.id)}), 202
 
-@app.route('/api/v2/retrieve', methods=['POST'])
-def retrieve_command():
-    if not request.json:
-        abort(400)
-    job = request.json
-    if not 'jobdef' in job.keys():
-        abort(400)
-    if not 'secretkey' in job.keys():
-        abort(401)
-    if not job['secretkey'] == 'SECRETKEY':
-        abort(401)
-    jobdef = job['jobdef']
-    jobid = jobdef['jobid']
-    result = subprocess.run('tsp -c {}'.format(jobid),
-                                stdout=subprocess.PIPE,
-                                stderr=subprocess.PIPE)
-    r = result.__dict__
-    r['stdout'] = r['stdout'].decode()
-    r['stderr'] = r['stderr'].decode()
-    
-    workdir = jobdef['workdir']
-    filenames = glob.glob(tmpdir + '/*')
-    outfiles = {}
-    for filename in filenames:
-        if op.isfile(filename):
-            lfilename = op.relpath(filename, tmpdir)
-            if not lfilename in jobdef['inputfiles']:
-                with open(filename, 'rb') as f:
-                    outdata = f.read()
-                outfiles[lfilename] = base64.b64encode(outdata).decode('ascii')
-    return jsonify({'result': r, 'outputfiles': outfiles}), 201
-    
 @app.route('/api/v2/status/<task_id>')
 def taskstatus(task_id):
+    """
+    Report task status, returning results if finished.
+    """
     task = long_task.AsyncResult(task_id)
     if task.state == 'PENDING':
         response = {
