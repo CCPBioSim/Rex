@@ -19,6 +19,10 @@
     }
   ],
   "provisioners": [
+    { "type": "file",
+      "sources": ["celery.conf", "celery", "celery.service"],
+      "destination": "/tmp/"
+    },
     {
       "type": "shell",
       "script": "rexserver-provision.sh"

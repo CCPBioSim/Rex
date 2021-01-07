@@ -21,6 +21,10 @@ func main() {
     } else {
         jobdef := SubmitCommand()
         fmt.Println(jobdef)
+        if _, ok := jobdef["location"]; !ok {
+            l.Println("Error - job submission failed")
+            os.Exit(1)
+        }
         status := StatusCommand(jobdef)
         l.Println(status["state"])
         ok := false
