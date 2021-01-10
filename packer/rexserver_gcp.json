@@ -2,6 +2,7 @@
   "variables": {
     "account_file": "{{env `GOOGLE_CLOUD_KEYFILE_JSON`}}",
     "project_id": "",
+    "ssh_user": "rex",
     "source_image": "ubuntu-2004-focal-v20200423",
     "image_name": "rexserver-{{timestamp}}",
     "zone": "europe-west1-b"
@@ -12,7 +13,7 @@
       "account_file": "{{user `account_file`}}",
       "project_id": "{{user `project_id`}}",
       "source_image": "{{user `source_image`}}",
-      "ssh_username": "packer",
+      "ssh_username": "{{user `ssh_user`}}",
       "disk_size": "50",
       "image_name": "{{user `image_name`}}",
       "zone": "{{user `zone`}}"

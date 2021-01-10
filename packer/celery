@@ -1,6 +1,6 @@
 # Not exactly Celery stuff, but needed for app:
-PATH="/home/packer/rex/rexenv/bin:/home/packer/rex/bin"
-REXBINDIR="/home/packer/rex/bin"
+PATH="/home/rex/rexenv/bin:/home/rex/bin"
+REXBINDIR="/home/rex/rex/bin"
 # Name of nodes to start
 # here we have a single node
 CELERYD_NODES="w1"
@@ -8,7 +8,7 @@ CELERYD_NODES="w1"
 #CELERYD_NODES="w1 w2 w3"
 
 # Absolute or relative path to the 'celery' command:
-CELERY_BIN="/home/packer/rex/rexenv/bin/celery"
+CELERY_BIN="/home/rex/rexenv/bin/celery"
 #CELERY_BIN="/virtualenvs/def/bin/celery"
 
 # App instance to use

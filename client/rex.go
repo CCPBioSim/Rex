@@ -20,13 +20,18 @@ func main() {
         ListCommands()
     } else {
         jobdef := SubmitCommand()
-        fmt.Println(jobdef)
         if _, ok := jobdef["location"]; !ok {
             l.Println("Error - job submission failed")
             os.Exit(1)
         }
+
         status := StatusCommand(jobdef)
-        l.Println(status["state"])
+        if _, ok := status["state"]; !ok {
+            l.Println("Error - job submission failed")
+            os.Exit(1)
+        }
+
+        fmt.Fprintf(os.Stderr, "%s", ".")
         ok := false
         wait_time := 500
         for !ok {
@@ -36,9 +41,10 @@ func main() {
                 wait_time = 10000
             }
             status = StatusCommand(jobdef)
-            l.Println(status["state"])
+            fmt.Fprintf(os.Stderr, "%s", ".")
             ok = status["state"] != "PENDING"
         }
+        fmt.Fprintf(os.Stderr, "%s\n", status["state"])
         RetrieveCommand(status)
     }
 }
