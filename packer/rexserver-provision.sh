@@ -73,7 +73,7 @@ systemctl status celery.service
 mkdir -p /home/rex/bin
 # Install propka
 pip install propka
-ln -s /home/rex/.local/bin/propka3 /home/rex/bin
+ln -s /home/rexenv/bin/propka3 /home/rex/bin
 # Install reduce
 sudo apt-get install -y make git g++
 git clone https://github.com/rlabduke/reduce.git
