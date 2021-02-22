@@ -17,14 +17,14 @@ celery.conf.update(app.config)
 
 bindir = os.environ.get('REXBINDIR')
 if bindir is None:
-    rasie OSError('Error: REXBINDIR environment variable not set')
+    raise OSError('Error: REXBINDIR environment variable not set')
 
 ignorefile = op.join(bindir, '.rexignore')
 if op.exists(ignorefile):
     with open(ignorefile) as f:
         ignored = f.read().split('\n')
 else:
-    ignoreed = []
+    ignored = []
 ignored.append('.ignorefile')
 
 applications = [op.basename(a) for a in glob.glob(op.join(bindir,'*')) if not op.basename(a) in ignored]
