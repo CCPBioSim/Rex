@@ -4,7 +4,7 @@
 #
 package_name="rex"
 source_file="rex.go"
-platforms=("windows/amd64" "windows/386" "darwin/amd64" "linux/386")
+platforms=("windows/amd64" "windows/386" "darwin/amd64" "darwin/arm64" "linux/386")
 for platform in "${platforms[@]}"
 do
     platform_split=(${platform//\// })
