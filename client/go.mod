@@ -1,3 +1,3 @@
-module example.com/user/rex
+module client/rex
 
-go 1.15
+go 1.23.4
