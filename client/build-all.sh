@@ -4,7 +4,7 @@
 #
 package_name="rex"
 source_file="rex.go"
-platforms=("windows/amd64" "windows/386" "darwin/amd64" "darwin/arm64" "linux/386")
+platforms=("windows/amd64" "windows/386" "darwin/amd64" "darwin/arm64" "linux/386" "linux/amd64")
 for platform in "${platforms[@]}"
 do
     platform_split=(${platform//\// })
@@ -14,6 +14,6 @@ do
     if [ $GOOS = "windows" ]; then
         executable_name+='.exe'
     fi
-    env GOOS=$GOOS GOARCH=$GOPARCH go build -o $executable_name $source_file
+    env GOOS=$GOOS GOARCH=$GOARCH go build -o $executable_name $source_file
 done
 
