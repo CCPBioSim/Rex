@@ -1,6 +1,6 @@
 from fastapi import HTTPException, status
 from sqlmodel import Session, SQLModel, create_engine, select
-from models import User, Application
+from .models import User, Application
 
 # Roles
 PERMANENT = 1
