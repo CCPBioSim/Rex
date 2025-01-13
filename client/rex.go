@@ -9,6 +9,8 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"time"
 )
 
@@ -61,10 +63,18 @@ func main() {
 		fmt.Println("rex [--list|--info|--help]| cmd [args]`")
 	} else if os.Args[1] == "--list" {
 		applist := listapps(config)
+		appnames := []string{}
 		for _, app := range(applist) {
-			fmt.Println(string(app.Name))
+			appnames = append(appnames, string(app.Name))
+		}
+		slices.SortFunc(appnames, func(a, b string) int {
+			return strings.Compare(strings.ToLower(a), strings.ToLower(b))
+		})
+		for _, name := range(appnames) {
+			fmt.Println(name)
 		}
 	} else if os.Args[1] == "--info" {
+		fmt.Println("REX: Remote Execution Service v0.1.0")
 		fmt.Println("REX_SERVER: ", config.RexServer)
 		fmt.Println("REX_API_KEY:", config.ApiKey)
 	} else if os.Args[1] == "--help" {
@@ -164,7 +174,7 @@ func loadConfig() Config  {
 }
 
 func listapps(config Config) []App {
-	url := "http://" + config.RexServer + "/api/v2/app"
+	url := "https://" + config.RexServer + "/api/v2/app"
 	req, err := http.NewRequest("GET", url, nil)
 	check(err)
 	// add a custom header to the request
@@ -183,7 +193,7 @@ func listapps(config Config) []App {
 }
 
 func submittask(config Config) TaskId {
-	url := "http://" + config.RexServer + "/api/v2/task"
+	url := "https://" + config.RexServer + "/api/v2/task"
 	// fmt.Println("url:", url)
 	var inputfile = File{}
 	var task = Task{}
@@ -221,7 +231,7 @@ func submittask(config Config) TaskId {
 }
 
 func getstatus(config Config, taskid TaskId) Status {
-	url := fmt.Sprintf("http://%s/api/v2/task/%s/status", config.RexServer, taskid.Key)
+	url := fmt.Sprintf("https://%s/api/v2/task/%s/status", config.RexServer, taskid.Key)
 	req, err := http.NewRequest("GET", url, nil)
 	check(err)
 	// add a custom header to the request
@@ -241,7 +251,7 @@ func getstatus(config Config, taskid TaskId) Status {
 }
 
 func getresult(config Config, taskid TaskId) TaskResult {
-	url := fmt.Sprintf("http://%s/api/v2/task/%s/result", config.RexServer, taskid.Key)
+	url := fmt.Sprintf("https://%s/api/v2/task/%s/result", config.RexServer, taskid.Key)
 	req, err := http.NewRequest("GET", url, nil)
 	check(err)
 	// add a custom header to the request

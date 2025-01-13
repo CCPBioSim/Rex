@@ -26,7 +26,7 @@ def check_response(response: requests.Response) -> None:
     return
 
 
-base_url = 'http://' + os.environ.get('REX_SERVER') + '/api/v2'
+base_url = 'https://' + os.environ.get('REX_SERVER') + '/api/v2'
 # api_key = "5f0c7127-3be9-4488-b801-c7b6415b45e9"
 api_key = os.environ.get('REX_API_KEY')
 headers = {'x-api-key': api_key}
