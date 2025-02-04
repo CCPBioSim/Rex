@@ -57,7 +57,13 @@ def runit(command: list, inputfiles: list = []):
 class TaskRunner():
 
     def __init__(self, n_workers: str):
-        self.client = Client(n_workers=n_workers)
+        self.n_workers = n_workers
+
+    def startup(self):
+        self.client = Client(n_workers=self.n_workers)
+
+    def shutdown(self):
+        self.client.shutdown()
 
     def submit(self, command, inputfiles={}):
         safe = True

@@ -60,3 +60,7 @@ class ResultResponse(SQLModel):
 
 class ListAppsResponse(SQLModel):
     apps: list[Application]
+
+
+class ValidationResponse(SQLModel):
+    apikey: str

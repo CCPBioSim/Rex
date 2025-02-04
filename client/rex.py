@@ -26,7 +26,8 @@ def check_response(response: requests.Response) -> None:
     return
 
 
-base_url = 'https://' + os.environ.get('REX_SERVER') + '/api/v2'
+base_url = 'http://' + os.environ.get('REX_SERVER') + '/api/v2'
+# base_url = 'https://' + os.environ.get('REX_SERVER') + '/api/v2'
 # api_key = "5f0c7127-3be9-4488-b801-c7b6415b45e9"
 api_key = os.environ.get('REX_API_KEY')
 headers = {'x-api-key': api_key}
@@ -44,14 +45,22 @@ elif sys.argv[1] == '--list-users':
     check_response(response)
     for user in response.json():
         print(user)
-elif sys.argv[1] == '--add-user':
-    # Add a new user - requires admin privileges
+elif sys.argv[1] == '--register':
+    # Register for REX - one-time validation key sent by email
     name = input('Username: ')
     email = input('Email: ')
     data = {'name': name, 'email': email}
     response = requests.post(f'{base_url}/users', json=data, headers=headers)
     check_response(response)
     print(response.json())
+elif sys.argv[1] == '--validate':
+    # Validate a new user - send validation code, receive api key
+    registration_key = sys.argv[2]
+    response = requests.get(f'{base_url}/validate/{registration_key}')
+    check_response(response)
+    print('Success - here is your api key:')
+    print(response.json()['apikey'])
+    print('Keep it safe - if you lose it you will have to re-register')
 else:
     # Run a task on the rex server
     cmd = sys.argv[1:]

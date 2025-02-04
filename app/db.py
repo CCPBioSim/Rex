@@ -2,6 +2,7 @@ from fastapi import HTTPException, status
 from sqlmodel import Session, SQLModel, create_engine, select
 from .models import User, Application
 
+
 # Roles
 PERMANENT = 1
 ADMIN = 2
@@ -13,7 +14,7 @@ class SQLDB():
         sqlite_url = f"sqlite:///{sqlite_file_name}"
         connect_args = {"check_same_thread": False}
         self.engine = create_engine(sqlite_url,
-                                    echo=True,
+                                    echo=False,
                                     connect_args=connect_args)
 
     def create_db_and_tables(self):
@@ -56,6 +57,19 @@ class SQLDB():
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail='username exists'
+            )
+
+    def update_user(self, user: User):
+        with Session(self.engine) as session:
+            existing_user = self.get_user_by_id(user.id)
+            if existing_user:
+                session.add(user)
+                session.commit()
+                session.refresh(user)
+                return user
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail='no such user'
             )
 
     def delete_user(self, id: int):
