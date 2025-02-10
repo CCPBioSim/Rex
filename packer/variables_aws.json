@@ -1,5 +1,0 @@
-{
-    "source_image": "ubuntu/images/*ubuntu-bionic-18.04-amd64-server-*",
-    "ami_name": "crossqueue-{{timestamp}}",
-    "region": "eu-west-1"
-}
