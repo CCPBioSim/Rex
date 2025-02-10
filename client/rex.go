@@ -96,9 +96,10 @@ func main() {
 		}
 
 		taskresult := getresult(*apiClient, taskid)
-		// fmt.Println("Task status:", taskresult.TaskStatus)
+		fmt.Println("Task status:", taskresult.TaskStatus)
 		pr := taskresult.TaskResult
-		fmt.Print(pr.Stderr)
+		fmt.Print(pr.GetStderr())
+		
 		if taskresult.TaskStatus == "finished" {
 			for _, file := range(pr.Outputfiles) {
 				decoded, err := base64.StdEncoding.DecodeString(file.Content)
