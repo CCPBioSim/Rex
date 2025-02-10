@@ -12,7 +12,7 @@ You only have to locally install a small simple web service client (works on Win
 The model is about moving data to the compute, rather than compute to the data (e.g. a containerization type solution), and there are some limitations on how the tools CLI works (no interactivity, all inputs explicitly defined)
 
 ## Implementation: 
-Install your collection of useful tools on a `RexServer` (Flask/Gunicrn/Nginx webservice server). Install `rex` (Go executable, versions for all platforms) on your clients. For a tool on your `RexServer` that would be invoked there as:
+Install your collection of useful tools on a `RexServer` (FastAPI-based webservice server). Install `rex` (Go executable, versions for all platforms) on your clients. For a tool on your `RexServer` that would be invoked there as:
 
     tool -i infile -o outfile
 
@@ -24,18 +24,23 @@ Run it locally as:
 
 ## Repository layout:
 
-    /rex        the Flask server app
-    /client     the Go client program `rex`
-    /packer     templates to build RexServer images for AWS and Google Cloud
-    /terraform  templates to launch RexServer instances
+    /app        the FastAPI server app
+    /client     the Go client program `rex`, also reference Python version
+    
 
 ## Installation:
 
 ### Building a RexServer:
-If you have access to AWS or Google Cloud, using [Packer](http://www.packer.io) and [Terraform](http://www.terraform.io) with the templates in /packer and /terraform could be a quick way to get going. Otherwise the script `rexserver-provision.sh` in the /packer directory should be a useful guide to hand-building on your own server.
+1. On your server, download/clone the repo.
+2. (Optional) on the server, you only need the /app directory - delete the rest if desired.
+3. Install dependencies (`pip install -r requirements.txt`).
+4. Using `example.env` as a template, create a `.env` file with required environment variables.
+5. Start the server (`fastapi run main.py`)
+6. Configure ngnx to expose the endpoints, add TLS, etc.
+7. Maybe integrate with systemd for automated lanuch/shurdown.
 
-Once your server is up, you can add whatever tools you like to it (subject to the limitations - see below), just by placing their executables in the $REXBINDIR directory.
-**IMPORTANT**: This is currently a very alpha project and has no proper security features (SSL encryption, user authorization) - your only security is limiting end users knowledge of the ip address of your server, and making $REXBINDIR a place that only contains the tools you want to share (so not /usr/local/bin or similar).
+Once your server is up, you can add whatever tools you like to it (subject to the limitations - see below), just by placing their executables in the $REX_BINDIR directory.
+**IMPORTANT**: Rex supports basic security (SSL encryption, user authorization) - but make sure $REX_BINDIR a place that only contains 'safe' tools you want to share (so not /usr/local/bin or similar).
 
 ### Obtaining and using the client (rex):
 Download the version of rex for your platform from the /Downloads section of this repository. This can be done from the command line:
@@ -46,13 +51,19 @@ where <os> is your operating system ("darwin", "linux", "windows", etc.), <arch>
 
 Once you have rex, point it at your `RexServer`:
 
-    export REXSERVER=<ip address of server> # e.g. 34.67.12.567 or similar
+    export REX_SERVER=<ip address of server> # e.g. https://example.com or similar
 
-And find out what tools are available to you:
+Register for an account:
 
-    rex --list
+    rex --register
 
-Then start using them as you would if they were installed locally, just putting "rex" in front of the normal command.
+If your registration is accepted (currently rrstricted to *.ac.uk email addresses), you will receive a one-time validation code by email.
+
+Use this to validate your registration and obtain your API key:
+
+    rex --validate <validation code>
+    
+Once installed, you can start using rex.
 
 ## Limitations
 
