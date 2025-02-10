@@ -57,13 +57,13 @@ Register for an account:
 
     rex --register
 
-If your registration is accepted (currently rrstricted to *.ac.uk email addresses), you will receive a one-time validation code by email.
+If your registration is accepted (currently restricted to *.ac.uk email addresses), you will receive a one-time validation code by email.
 
 Use this to validate your registration and obtain your API key:
 
     rex --validate <validation code>
     
-Once installed, you can start using rex.
+Once installed, you can start using rex - use `rex --help` for details.
 
 ## Limitations
 
