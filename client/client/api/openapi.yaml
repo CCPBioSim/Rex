@@ -1,0 +1,409 @@
+openapi: 3.1.0
+info:
+  title: FastAPI
+  version: 0.1.0
+servers:
+- url: /
+paths:
+  /api/v2/app:
+    get:
+      operationId: get_applications_api_v2_app_get
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListAppsResponse'
+          description: Successful Response
+      security:
+      - APIKeyHeader: []
+      summary: Get Applications
+  /api/v2/users/:
+    post:
+      operationId: create_user_api_v2_users__post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreate'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Create User
+  /api/v2/task:
+    post:
+      operationId: submit_job_api_v2_task_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmitResponse'
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - APIKeyHeader: []
+      summary: Submit Job
+  /api/v2/task/{task_id}/status:
+    get:
+      operationId: get_status_api_v2_task__task_id__status_get
+      parameters:
+      - explode: false
+        in: path
+        name: task_id
+        required: true
+        schema:
+          title: Task Id
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusResponse'
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - APIKeyHeader: []
+      summary: Get Status
+  /api/v2/task/{task_id}/result:
+    get:
+      operationId: get_result_api_v2_task__task_id__result_get
+      parameters:
+      - explode: false
+        in: path
+        name: task_id
+        required: true
+        schema:
+          title: Task Id
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultResponse'
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      security:
+      - APIKeyHeader: []
+      summary: Get Result
+  /api/v2/validate/{registration_code}:
+    get:
+      operationId: validate_api_v2_validate__registration_code__get
+      parameters:
+      - explode: false
+        in: path
+        name: registration_code
+        required: true
+        schema:
+          title: Registration Code
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationResponse'
+          description: Successful Response
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Validate
+components:
+  schemas:
+    Application:
+      example:
+        name: name
+        id: 0
+        last_invocation: 2000-01-23T04:56:07.000+00:00
+        invocations: 6
+      properties:
+        id:
+          nullable: true
+          type: integer
+        name:
+          title: Name
+          type: string
+        invocations:
+          title: Invocations
+          type: integer
+        last_invocation:
+          format: date-time
+          title: Last Invocation
+          type: string
+      required:
+      - invocations
+      - name
+      title: Application
+    FileData:
+      example:
+        name: name
+        content: content
+      properties:
+        name:
+          title: Name
+          type: string
+        content:
+          title: Content
+          type: string
+      required:
+      - content
+      - name
+      title: FileData
+    HTTPValidationError:
+      example:
+        detail:
+        - msg: msg
+          loc:
+          - ValidationError_loc_inner
+          - ValidationError_loc_inner
+          type: type
+        - msg: msg
+          loc:
+          - ValidationError_loc_inner
+          - ValidationError_loc_inner
+          type: type
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+      title: HTTPValidationError
+    ListAppsResponse:
+      example:
+        apps:
+        - name: name
+          id: 0
+          last_invocation: 2000-01-23T04:56:07.000+00:00
+          invocations: 6
+        - name: name
+          id: 0
+          last_invocation: 2000-01-23T04:56:07.000+00:00
+          invocations: 6
+      properties:
+        apps:
+          items:
+            $ref: '#/components/schemas/Application'
+          type: array
+      required:
+      - apps
+      title: ListAppsResponse
+    ProcessResponse:
+      example:
+        stdout: ""
+        returncode: 0
+        stderr: ""
+        outputfiles:
+        - name: name
+          content: content
+        - name: name
+          content: content
+      properties:
+        returncode:
+          default: -1
+          title: Returncode
+          type: integer
+        stdout:
+          default: ""
+          title: Stdout
+          type: string
+        stderr:
+          default: ""
+          title: Stderr
+          type: string
+        outputfiles:
+          default: []
+          items:
+            $ref: '#/components/schemas/FileData'
+          type: array
+      title: ProcessResponse
+    ResultResponse:
+      example:
+        task_status: task_status
+        task_result:
+          stdout: ""
+          returncode: 0
+          stderr: ""
+          outputfiles:
+          - name: name
+            content: content
+          - name: name
+            content: content
+      properties:
+        task_status:
+          title: Task Status
+          type: string
+        task_result:
+          $ref: '#/components/schemas/ProcessResponse'
+      required:
+      - task_result
+      - task_status
+      title: ResultResponse
+    StatusResponse:
+      example:
+        status: status
+      properties:
+        status:
+          title: Status
+          type: string
+      required:
+      - status
+      title: StatusResponse
+    SubmitRequest:
+      example:
+        inputfiles:
+        - name: name
+          content: content
+        - name: name
+          content: content
+        command:
+        - command
+        - command
+      properties:
+        command:
+          items:
+            type: string
+          type: array
+        inputfiles:
+          items:
+            $ref: '#/components/schemas/FileData'
+          nullable: true
+          type: array
+      required:
+      - command
+      title: SubmitRequest
+    SubmitResponse:
+      example:
+        key: key
+      properties:
+        key:
+          title: Key
+          type: string
+      required:
+      - key
+      title: SubmitResponse
+    User:
+      example:
+        apikey: apikey
+        roles: 6
+        name: name
+        id: 0
+        email: email
+      properties:
+        name:
+          title: Name
+          type: string
+        email:
+          title: Email
+          type: string
+        id:
+          nullable: true
+          type: integer
+        apikey:
+          title: Apikey
+          type: string
+        roles:
+          title: Roles
+          type: integer
+      required:
+      - apikey
+      - email
+      - name
+      - roles
+      title: User
+    UserCreate:
+      example:
+        name: name
+        email: email
+      properties:
+        name:
+          title: Name
+          type: string
+        email:
+          title: Email
+          type: string
+      required:
+      - email
+      - name
+      title: UserCreate
+    ValidationError:
+      example:
+        msg: msg
+        loc:
+        - ValidationError_loc_inner
+        - ValidationError_loc_inner
+        type: type
+      properties:
+        loc:
+          items:
+            $ref: '#/components/schemas/ValidationError_loc_inner'
+          type: array
+        msg:
+          title: Message
+          type: string
+        type:
+          title: Error Type
+          type: string
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+    ValidationResponse:
+      example:
+        apikey: apikey
+      properties:
+        apikey:
+          title: Apikey
+          type: string
+      required:
+      - apikey
+      title: ValidationResponse
+    ValidationError_loc_inner:
+      anyOf:
+      - type: string
+      - type: integer
+  securitySchemes:
+    APIKeyHeader:
+      in: header
+      name: X-API-Key
+      type: apiKey

@@ -12,6 +12,7 @@ import os
 #  REX_SERVER: URL for the server (e.g. "http://localhost:8000")
 #  REX_API_KEY: Api key - may provide normal user or admin user
 #                         privileges.
+#  REX_ADMIN_API_KEY: Optional api key specifically for admin access.
 
 
 def check_response(response: requests.Response) -> None:
@@ -26,11 +27,14 @@ def check_response(response: requests.Response) -> None:
     return
 
 
-base_url = 'http://' + os.environ.get('REX_SERVER') + '/api/v2'
+base_url = os.environ.get('REX_SERVER') + '/api/v2'
 # base_url = 'https://' + os.environ.get('REX_SERVER') + '/api/v2'
 # api_key = "5f0c7127-3be9-4488-b801-c7b6415b45e9"
 api_key = os.environ.get('REX_API_KEY')
+admin_api_key = os.environ.get('REX_ADMIN_API_KEY')
+
 headers = {'x-api-key': api_key}
+admin_headers = {'x-api-key': admin_api_key}
 
 if sys.argv[1] == '--list':
     # List available applications
@@ -41,7 +45,7 @@ if sys.argv[1] == '--list':
         print(name)
 elif sys.argv[1] == '--list-users':
     # List registerd users - requires admin privileges
-    response = requests.get(f'{base_url}/users', headers=headers)
+    response = requests.get(f'{base_url}/users', headers=admin_headers)
     check_response(response)
     for user in response.json():
         print(user)

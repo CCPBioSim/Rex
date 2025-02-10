@@ -234,7 +234,8 @@ def get_applications(requester: User = Security(authorized_user)):
     return {'apps': apps}
 
 
-@app.post("/api/v2/users/")
+@app.post("/api/v2/users/",
+          response_model=User)
 def create_user(user: UserCreate,
                 client_host=Security(rate_limiter)):
     # apikey = str(uuid.uuid4())

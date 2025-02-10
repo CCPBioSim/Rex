@@ -1,6 +1,7 @@
 from typing import Optional
 from sqlmodel import Field, SQLModel
 from datetime import datetime
+from sqlalchemy import Column, TIMESTAMP, text
 
 
 class Application(SQLModel, table=True):
@@ -8,10 +9,11 @@ class Application(SQLModel, table=True):
     name: str
     invocations: int
     last_invocation: datetime = Field(
-        default_factory=datetime.utcnow,
-        nullable=False
+        sa_column=Column(TIMESTAMP(timezone=True),
+        server_onupdate=text("now()"),
+        nullable=True
         )
-
+    )
 
 class UserBase(SQLModel):
     name: str = Field(index=True)

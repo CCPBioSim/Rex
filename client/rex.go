@@ -1,7 +1,8 @@
 package main
 
 import (
-	"bytes"
+	"bufio"
+	"context"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -12,84 +13,75 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	openapiclient "rex.charlielaughton.com/client"
 )
 
-type App struct {
-	Id int `json:"id"`
-	Name string `json:"name"`
-	Invocations int `json:"invocations"`
-	LastInvocation string `json:"last_invocation"`
-}
-
-type AppsList struct {
-	Apps []App `json:"apps"`
-}
-
-type File struct {
-	Name string `json:"name"`
-	Content string `json:"content"`
-}
-
-type Task struct {
-	Command []string `json:"command"`
-	Inputfiles []File `json:"inputfiles"`
-}
-
-type TaskId struct {
-	Key string `json:"key"`
-}
-
-type Status struct {
-	Status string `json:"status"`
-}
-
-type ProcessResult struct {
-	Returncode int `json:"return_code"`
-	Stdout string `json:"stdout"`
-	Stderr string `json:"stderr"`
-	Outputfiles []File `json:"outputfiles"`
-}
-
-type TaskResult struct {
-	TaskStatus string `json:"task_status"`
-	ProcessResult ProcessResult `json:"task_result"` 
-}
 
 func main() {
-
 	config := loadConfig()
+	if config.RexServer == "" {
+		log.Fatal("Error: no REX_SERVER environment variable found!")
+	}
+	configuration := openapiclient.NewConfiguration()
+	configuration.Servers[0].URL = config.RexServer
+	configuration.AddDefaultHeader("x-api-key", config.ApiKey)
+	apiClient := openapiclient.NewAPIClient(configuration)
+
 	// fmt.Println("REX_SERVER:", config.RexServer)
 	if len(os.Args) == 1 {
 		fmt.Println("rex [--list|--info|--help]| cmd [args]`")
 	} else if os.Args[1] == "--list" {
-		applist := listapps(config)
-		appnames := []string{}
-		for _, app := range(applist) {
-			appnames = append(appnames, string(app.Name))
+		if config.ApiKey == "" {
+			fmt.Println("No REX_API_KEY environment variable found - have you registered?")
 		}
-		slices.SortFunc(appnames, func(a, b string) int {
-			return strings.Compare(strings.ToLower(a), strings.ToLower(b))
-		})
+		appnames := listapps(*apiClient)
 		for _, name := range(appnames) {
 			fmt.Println(name)
 		}
 	} else if os.Args[1] == "--info" {
 		fmt.Println("REX: Remote Execution Service v0.1.0")
 		fmt.Println("REX_SERVER: ", config.RexServer)
-		fmt.Println("REX_API_KEY:", config.ApiKey)
+		if config.ApiKey == "" {
+			fmt.Println("No REX_API_KEY environment variable found - have you registered?")
+		} else {
+			fmt.Println("REX_API_KEY:", config.ApiKey)
+		}
 	} else if os.Args[1] == "--help" {
-		fmt.Println("rex [--list|--info|--help]| cmd [args]`")
+		fmt.Println("rex [--list|--info|--help|--register|--validate]| cmd [args]")
 		fmt.Println("  --list: list available commands")
 		fmt.Println("  --info: print current configuration")
+		fmt.Println("  --register: register for Rex")
+		fmt.Println("  --validate: validate a registration code")
 		fmt.Println("  --help: print this message")
 		fmt.Println("  cmd [args]: execute the command with arguments via the server")
+	} else if os.Args[1] == "--register" {
+		reader := bufio.NewReader(os.Stdin)
+		fmt.Print("Name: ")
+		name, _ := reader.ReadString('\n')
+		name = name[:len(name)-1]
+		fmt.Print("Email: ")
+		email, _ := reader.ReadString('\n')
+		email = email[:len(email)-1]
+		user := register(*apiClient, name, email)
+		fmt.Printf(" Validation key sent to %s\n", user.Email)
+
+	} else if os.Args[1] == "--validate" {
+		if len(os.Args) < 3 {
+			log.Fatal("Error - no validation code supplied")
+		}
+		code := os.Args[2]
+		key := validate(*apiClient, code)
+		fmt.Printf(" Your API key is %s\n", key)
+		fmt.Printf(" Set your REX_API_KEY environmant variable to this")
+
 	} else {
-		taskid := submittask(config)
-		// fmt.Println("TaskId:", taskid.Key)
+		if config.ApiKey == "" {
+			fmt.Println("No REX_API_KEY environment variable found - have you registered?")
+		}
 
-		status := getstatus(config, taskid)
-		// fmt.Println(string(status.Status))
-
+		taskid := submittask(*apiClient)
+		
 		ok := false
 		wait_time := 500
 		for !ok {
@@ -98,17 +90,16 @@ func main() {
 			if wait_time > 10000 {
 				wait_time = 10000
 			}
-			status = getstatus(config, taskid)
+			var status = getstatus(*apiClient, taskid)
 			// fmt.Fprintf(os.Stderr, "%s", ".")
-			ok = status.Status != "pending"
+			ok = status != "pending"
 		}
 
-		taskresult := getresult(config, taskid)
+		taskresult := getresult(*apiClient, taskid)
 		// fmt.Println("Task status:", taskresult.TaskStatus)
-		pr := taskresult.ProcessResult
+		pr := taskresult.TaskResult
 		fmt.Print(pr.Stderr)
 		if taskresult.TaskStatus == "finished" {
-			fmt.Print(pr.Stdout)
 			for _, file := range(pr.Outputfiles) {
 				decoded, err := base64.StdEncoding.DecodeString(file.Content)
 				check(err)
@@ -163,109 +154,80 @@ type Config struct {
 func loadConfig() Config  {
     var config Config
     config.ApiKey = os.Getenv("REX_API_KEY")
-    if config.ApiKey == "" {
-        config.ApiKey = "SECRETKEY"
-    }
     config.RexServer = os.Getenv("REX_SERVER")
-    if config.RexServer == "" {
-        config.RexServer = "localhost"
-    }
     return config
 }
 
-func listapps(config Config) []App {
-	url := "https://" + config.RexServer + "/api/v2/app"
-	req, err := http.NewRequest("GET", url, nil)
+func listapps(client openapiclient.APIClient) []string {
+	
+	resp, r, err := client.DefaultAPI.GetApplicationsApiV2AppGet(context.Background()).Execute()
+	responsecheck(*r)
 	check(err)
-	// add a custom header to the request
-	// here we specify the header name and value as arguments
-	req.Header.Add("x-api-key", config.ApiKey)
-
-	resp, err := http.DefaultClient.Do(req)
-	check(err)
-	responsecheck(*resp)
-	defer resp.Body.Close()
-	// print the response
-	responseListApps := AppsList{}
-	err = json.NewDecoder(resp.Body).Decode(&responseListApps)
-	check(err)
-	return responseListApps.Apps
+	defer r.Body.Close()
+	appnames := []string{}
+	for _, app := range(resp.Apps) {
+		appnames = append(appnames, string(app.Name))
+	}
+	slices.SortFunc(appnames, func(a, b string) int {
+		return strings.Compare(strings.ToLower(a), strings.ToLower(b))
+	})
+	return appnames
 }
 
-func submittask(config Config) TaskId {
-	url := "https://" + config.RexServer + "/api/v2/task"
-	// fmt.Println("url:", url)
-	var inputfile = File{}
-	var task = Task{}
-	task.Command = os.Args[1:]
+func register(client openapiclient.APIClient, name string, email string) openapiclient.User {
+	userCreate := *openapiclient.NewUserCreate(name, email)
+	fmt.Printf("<%s> <%s>\n", userCreate.Name, userCreate.Email)
+	resp, r, err := client.DefaultAPI.CreateUserApiV2UsersPost(context.Background()).UserCreate(userCreate).Execute()
+	responsecheck(*r)
+	check(err)
+	defer r.Body.Close()
+	
+	return *resp
+}
+
+func validate(client openapiclient.APIClient, registrationCode string) string {
+	resp, r, err := client.DefaultAPI.ValidateApiV2ValidateRegistrationCodeGet(context.Background(), registrationCode).Execute()
+	responsecheck(*r)
+	check(err)
+	defer r.Body.Close()
+	
+	return resp.Apikey
+}
+func submittask(client openapiclient.APIClient) string {
+	
+	submitRequest := *openapiclient.NewSubmitRequestWithDefaults()
+	submitRequest.SetCommand(os.Args[1:])
+	
     for _, filename := range os.Args[1:] {
         if fileExists(filename) {
-            filedata, err := os.ReadFile(filename)
+            filecontent, err := os.ReadFile(filename)
             check(err)
-            filedatastr := base64.StdEncoding.EncodeToString(filedata)
-			inputfile.Name = filename
-			inputfile.Content = filedatastr
-            task.Inputfiles = append(task.Inputfiles, inputfile)
+            filedatastr := base64.StdEncoding.EncodeToString(filecontent)
+			filedata := openapiclient.NewFileData(filename, filedatastr)
+			submitRequest.Inputfiles = append(submitRequest.Inputfiles, *filedata)
         }
-    }	
-	// convert to JSON data
-	jsonData, err := json.Marshal(task)
+    }
+	resp, r, err := client.DefaultAPI.SubmitJobApiV2TaskPost(context.Background()).SubmitRequest(submitRequest).Execute()	
+	responsecheck(*r)
 	check(err)
-	req, err := http.NewRequest("POST", url, bytes.NewReader(jsonData))
-	check(err)
-	// add a custom header to the request
-	// here we specify the header name and value as arguments
-	req.Header.Add("x-api-key", config.ApiKey)
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := http.DefaultClient.Do(req)
-	check(err)
-	responsecheck(*resp)
-	defer resp.Body.Close()
-
-	// parse the response
-
-	var responseTaskId = TaskId{}
-	err = json.NewDecoder(resp.Body).Decode(&responseTaskId)
-	check(err)
-	return responseTaskId
+	defer r.Body.Close()
+	return resp.Key
 }
 
-func getstatus(config Config, taskid TaskId) Status {
-	url := fmt.Sprintf("https://%s/api/v2/task/%s/status", config.RexServer, taskid.Key)
-	req, err := http.NewRequest("GET", url, nil)
+func getstatus(client openapiclient.APIClient, taskID string) string {
+	
+	resp, r, err := client.DefaultAPI.GetStatusApiV2TaskTaskIdStatusGet(context.Background(), taskID).Execute()
+	responsecheck(*r)
 	check(err)
-	// add a custom header to the request
-	// here we specify the header name and value as arguments
-	req.Header.Add("x-api-key", config.ApiKey)
-
-	resp, err := http.DefaultClient.Do(req)
-	check(err)
-	responsecheck(*resp)
-	defer resp.Body.Close()
-
-	// print the response
-	responseStatus := Status{}
-	err = json.NewDecoder(resp.Body).Decode(&responseStatus)
-	check(err)
-	return responseStatus
+	defer r.Body.Close()
+	return resp.Status
 }
 
-func getresult(config Config, taskid TaskId) TaskResult {
-	url := fmt.Sprintf("https://%s/api/v2/task/%s/result", config.RexServer, taskid.Key)
-	req, err := http.NewRequest("GET", url, nil)
-	check(err)
-	// add a custom header to the request
-	// here we specify the header name and value as arguments
-	req.Header.Add("x-api-key", config.ApiKey)
+func getresult(client openapiclient.APIClient, taskID string) openapiclient.ResultResponse {
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, r, err := client.DefaultAPI.GetResultApiV2TaskTaskIdResultGet(context.Background(), taskID).Execute()
+	responsecheck(*r)
 	check(err)
-	responsecheck(*resp)
-	defer resp.Body.Close()
-
-	// print the response
-	responseResult := TaskResult{}
-	err = json.NewDecoder(resp.Body).Decode(&responseResult)
-	check(err)
-	return responseResult
+	defer r.Body.Close()
+	return *resp
 }
