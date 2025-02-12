@@ -23,6 +23,10 @@ func main() {
 	if config.RexServer == "" {
 		log.Fatal("Error: no REX_SERVER environment variable found!")
 	}
+        valid_url := strings.HasPrefix(config.RexServer, "http")
+        if ! valid_url {
+               log.Fatal("Error: malformed REX_SERVER Url")
+        }
 	configuration := openapiclient.NewConfiguration()
 	configuration.Servers[0].URL = config.RexServer
 	configuration.AddDefaultHeader("x-api-key", config.ApiKey)
@@ -162,7 +166,7 @@ func loadConfig() Config  {
 func listapps(client openapiclient.APIClient) []string {
 	
 	resp, r, err := client.DefaultAPI.GetApplicationsApiV2AppGet(context.Background()).Execute()
-	responsecheck(*r)
+	if r != nil {responsecheck(*r)}
 	check(err)
 	defer r.Body.Close()
 	appnames := []string{}
@@ -179,7 +183,7 @@ func register(client openapiclient.APIClient, name string, email string) openapi
 	userCreate := *openapiclient.NewUserCreate(name, email)
 	fmt.Printf("<%s> <%s>\n", userCreate.Name, userCreate.Email)
 	resp, r, err := client.DefaultAPI.CreateUserApiV2UsersPost(context.Background()).UserCreate(userCreate).Execute()
-	responsecheck(*r)
+	if r != nil {responsecheck(*r)}
 	check(err)
 	defer r.Body.Close()
 	
@@ -188,7 +192,7 @@ func register(client openapiclient.APIClient, name string, email string) openapi
 
 func validate(client openapiclient.APIClient, registrationCode string) string {
 	resp, r, err := client.DefaultAPI.ValidateApiV2ValidateRegistrationCodeGet(context.Background(), registrationCode).Execute()
-	responsecheck(*r)
+	if r != nil {responsecheck(*r)}
 	check(err)
 	defer r.Body.Close()
 	
@@ -209,7 +213,7 @@ func submittask(client openapiclient.APIClient) string {
         }
     }
 	resp, r, err := client.DefaultAPI.SubmitJobApiV2TaskPost(context.Background()).SubmitRequest(submitRequest).Execute()	
-	responsecheck(*r)
+	if r != nil {responsecheck(*r)}
 	check(err)
 	defer r.Body.Close()
 	return resp.Key
@@ -218,7 +222,7 @@ func submittask(client openapiclient.APIClient) string {
 func getstatus(client openapiclient.APIClient, taskID string) string {
 	
 	resp, r, err := client.DefaultAPI.GetStatusApiV2TaskTaskIdStatusGet(context.Background(), taskID).Execute()
-	responsecheck(*r)
+	if r != nil {responsecheck(*r)}
 	check(err)
 	defer r.Body.Close()
 	return resp.Status
@@ -227,7 +231,7 @@ func getstatus(client openapiclient.APIClient, taskID string) string {
 func getresult(client openapiclient.APIClient, taskID string) openapiclient.ResultResponse {
 
 	resp, r, err := client.DefaultAPI.GetResultApiV2TaskTaskIdResultGet(context.Background(), taskID).Execute()
-	responsecheck(*r)
+	if r != nil {responsecheck(*r)}
 	check(err)
 	defer r.Body.Close()
 	return *resp
