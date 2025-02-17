@@ -252,7 +252,6 @@ def create_user(user: UserCreate,
           response_model=SubmitResponse)
 async def submit_job(sr: SubmitRequest,
                      requester: User = Security(authorized_user)):
-    print(sr)
     args = sr.command
     apl = sqldb.get_application_by_name(args[0])
     bindir = Path(os.environ.get('REX_BIN_DIR'))
