@@ -27,8 +27,8 @@ def check_response(response: requests.Response) -> None:
     return
 
 
-base_url = os.environ.get('REX_SERVER') + '/api/v2'
-# base_url = 'https://' + os.environ.get('REX_SERVER') + '/api/v2'
+# base_url = os.environ.get('REX_SERVER') + '/api/v2'
+base_url = 'https://' + os.environ.get('REX_SERVER') + '/api/v2'
 # api_key = "5f0c7127-3be9-4488-b801-c7b6415b45e9"
 api_key = os.environ.get('REX_API_KEY')
 admin_api_key = os.environ.get('REX_ADMIN_API_KEY')
@@ -45,7 +45,7 @@ if sys.argv[1] == '--list':
         print(name)
 elif sys.argv[1] == '--list-users':
     # List registerd users - requires admin privileges
-    response = requests.get(f'{base_url}/users', headers=admin_headers)
+    response = requests.get(f'{base_url}/users/', headers=admin_headers)
     check_response(response)
     for user in response.json():
         print(user)
