@@ -27,16 +27,21 @@ def check_response(response: requests.Response) -> None:
     return
 
 
-# base_url = os.environ.get('REX_SERVER') + '/api/v2'
-base_url = 'https://' + os.environ.get('REX_SERVER') + '/api/v2'
-# api_key = "5f0c7127-3be9-4488-b801-c7b6415b45e9"
+base_url = os.environ.get('REX_SERVER') + '/api/v2'
+if base_url[:4] != 'http':
+    base_url = 'https://' + base_url
+    
 api_key = os.environ.get('REX_API_KEY')
 admin_api_key = os.environ.get('REX_ADMIN_API_KEY')
 
 headers = {'x-api-key': api_key}
 admin_headers = {'x-api-key': admin_api_key}
+if sys.argv[1] == '--info':
+    # Info about the REX client/server
+    print(f'REX base URL: {base_url}')
+    print(f'Rex API key: {api_key}')
 
-if sys.argv[1] == '--list':
+elif sys.argv[1] == '--list':
     # List available applications
     response = requests.get(f'{base_url}/app', headers=headers)
     check_response(response)

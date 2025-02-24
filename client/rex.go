@@ -25,7 +25,7 @@ func main() {
 	}
         valid_url := strings.HasPrefix(config.RexServer, "http")
         if ! valid_url {
-               log.Fatal("Error: malformed REX_SERVER Url")
+               config.RexServer = "https://" + config.RexServer
         }
 	configuration := openapiclient.NewConfiguration()
 	configuration.Servers[0].URL = config.RexServer
@@ -105,6 +105,7 @@ func main() {
 		fmt.Print(pr.GetStderr())
 		
 		if taskresult.TaskStatus == "finished" {
+                        fmt.Print(pr.GetStdout())
 			for _, file := range(pr.Outputfiles) {
 				decoded, err := base64.StdEncoding.DecodeString(file.Content)
 				check(err)
@@ -134,6 +135,12 @@ func responsecheck(resp http.Response) {
 		// if the status code is not 200, we should log the status code and the
 		// status string, then exit with a fatal error
 	    //  he := HTTPValidationError{}
+		if resp.StatusCode == http.StatusRequestEntityTooLarge {
+			log.Fatal(("Error - response too large"))
+		}
+		if resp.StatusCode == http.StatusForbidden {
+			log.Fatal("Error - cannot connect to REX_SERVER")
+		}
 		var he map[string]interface{}
 		//  var he = HTTPErrMsg{}
 		err := json.NewDecoder(resp.Body).Decode(&he)
