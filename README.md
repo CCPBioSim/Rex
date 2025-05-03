@@ -43,9 +43,14 @@ Once your server is up, you can add whatever tools you like to it (subject to th
 **IMPORTANT**: Rex supports basic security (SSL encryption, user authorization) - but make sure $REX_BINDIR a place that only contains 'safe' tools you want to share (so not /usr/local/bin or similar).
 
 ### Obtaining and using the client (rex):
-Download the version of rex for your platform from the /Downloads section of this repository. This can be done from the command line:
+Download the version of rex for your platform from the /Downloads section of this repository. This can be done from the command line using *curl* or *wget*:
 
-   wget -O rex https://bitbucket.org/claughton/rex/downloads/rex-<os>-<arch><ext>
+    wget -O rex https://bitbucket.org/claughton/rex/downloads/rex-<os>-<arch><ext>
+    
+or:
+
+    curl -L -o rex https://bitbucket.org/claughton/rex/downloads/rex-<os>-<arch><ext>
+    
 
 where <os> is your operating system ("darwin", "linux", "windows", etc.), <arch> is your architecture ("amd64", "386", etc.) and <exe> is ".exe" for windows (otherwise nothing).
 
