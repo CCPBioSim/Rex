@@ -1,5 +1,6 @@
 import tempfile
 import subprocess
+import hashlib
 from base64 import b64encode, b64decode
 from pathlib import Path
 from distributed import Client, wait
@@ -25,11 +26,13 @@ def runit(command: list, inputfiles: list = []):
     with tempfile.TemporaryDirectory() as tmpdirname:
         tmpdir = Path(tmpdirname)
         inputfilenames = []
+        inputfilehashes = {}
         for file in inputfiles:
             content = b64decode(file.content)
             f = tmpdir / file.name
             f.write_bytes(content)
             inputfilenames.append(file.name)
+            inputfilehashes[file.name] = hashlib.md5(content).hexdigest()
 
         result = subprocess.run(
             command,
@@ -50,6 +53,12 @@ def runit(command: list, inputfiles: list = []):
                     content = b64encode(file.read_bytes()).decode('ascii')
                     outfiles.append({'name': file.name,
                                      'content': content})
+                else:
+                    hash = hashlib.md5(file.read_bytes()).hexdigest()
+                    if hash != inputfilehashes[file.name]:
+                        content = b64encode(file.read_bytes()).decode('ascii')
+                        outfiles.append({'name': file.name,
+                                         'content': content})
     r['outputfiles'] = outfiles
     return r
 
