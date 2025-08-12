@@ -158,6 +158,20 @@ func fileExists(filename string) bool {
     return !info.IsDir()
 }
 
+func included_inputs(filename string) []string {
+	var inputs []string
+	filecontent, err := os.ReadFile(filename)
+	check(err)
+	contentstring := string(filecontent)
+	content := strings.Fields(contentstring)
+	for _, file := range content {
+        if fileExists(file) {
+			inputs = append(inputs, file)
+		}
+	}
+	return inputs
+}
+
 type Config struct {
     ApiKey string
     RexServer string
@@ -217,9 +231,17 @@ func submittask(client openapiclient.APIClient) string {
             filedatastr := base64.StdEncoding.EncodeToString(filecontent)
 			filedata := openapiclient.NewFileData(filename, filedatastr)
 			submitRequest.Inputfiles = append(submitRequest.Inputfiles, *filedata)
-        }
-    }
-	resp, r, err := client.DefaultAPI.SubmitJobApiV2TaskPost(context.Background()).SubmitRequest(submitRequest).Execute()	
+			includes := included_inputs(filename)
+			for _, include := range includes {
+				filecontent, err = os.ReadFile(include)
+				check(err)
+				filedatastr = base64.StdEncoding.EncodeToString(filecontent)
+				filedata = openapiclient.NewFileData(include, filedatastr)
+				submitRequest.Inputfiles = append(submitRequest.Inputfiles, *filedata)
+			}
+		}
+	}
+	resp, r, err := client.DefaultAPI.SubmitJobApiV2TaskPost(context.Background()).SubmitRequest(submitRequest).Execute()
 	if r != nil {responsecheck(*r)}
 	check(err)
 	defer r.Body.Close()
